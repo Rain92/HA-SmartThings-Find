@@ -1,5 +1,5 @@
 import logging
-from homeassistant.components.device_tracker.config_entry import TrackerEntity as DeviceTrackerEntity
+from homeassistant.components.device_tracker import TrackerEntity as DeviceTrackerEntity
 from homeassistant.components.device_tracker.const import SourceType
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -52,7 +52,8 @@ class SmartThingsDeviceTracker(DeviceTrackerEntity):
         await super().async_added_to_hass()
         data = self.coordinator.data.get(self.device_id, {}) or {}
         if data.get('location_found'):
-            update_device_maps_link(self.hass, self.device_id, data.get('used_loc'))
+            update_device_maps_link(
+                self.hass, self.device_id, data.get('used_loc'), self.coordinator.entry_id)
 
     def async_write_ha_state(self):
         if not self.enabled:
@@ -106,12 +107,6 @@ class SmartThingsDeviceTracker(DeviceTrackerEntity):
         return 0
 
     @property
-    def battery_level(self):
-        """Return the battery level of the device."""
-        data = self.coordinator.data.get(self.device_id, {})
-        return data.get('battery_level')
-    
-    @property
     def extra_state_attributes(self):
         tag_data = self.coordinator.data.get(self.device_id, {}) or {}
         device_data = self.device or {}
@@ -128,4 +123,7 @@ class SmartThingsDeviceTracker(DeviceTrackerEntity):
         attrs['gps_accuracy'] = used_loc.get('gps_accuracy')
         attrs['last_seen'] = used_loc.get('gps_date')
         attrs['google_maps_url'] = google_maps_url(latitude, longitude)
+        # Replaces the deprecated battery_level property (unsupported from HA 2027.7).
+        if tag_data.get('battery_level') is not None:
+            attrs['battery_level'] = tag_data.get('battery_level')
         return attrs

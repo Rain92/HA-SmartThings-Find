@@ -1168,7 +1168,7 @@ async def get_devices(hass: HomeAssistant, session: aiohttp.ClientSession, entry
         )
         identifier = (DOMAIN, device_id)
         registry = device_registry.async_get(hass)
-        ha_dev = registry.async_get_device({identifier})
+        ha_dev = registry.async_get_device_by_identifier(identifier, entry_id)
         if ha_dev and ha_dev.disabled:
              _LOGGER.debug(
                 f"Ignoring disabled device: '{name}' (disabled by {ha_dev.disabled_by})")
@@ -1475,7 +1475,9 @@ def google_maps_url(latitude, longitude) -> str | None:
     return f"https://www.google.com/maps/search/?api=1&query={latitude},{longitude}"
 
 
-def update_device_maps_link(hass: HomeAssistant, device_id: str, used_loc: dict | None) -> None:
+def update_device_maps_link(
+    hass: HomeAssistant, device_id: str, used_loc: dict | None, entry_id: str | None = None
+) -> None:
     """Point the device page's 'Visit' link at the device's current coordinates.
 
     A device_tracker state can only ever be a zone name and HA renders neither
@@ -1490,7 +1492,12 @@ def update_device_maps_link(hass: HomeAssistant, device_id: str, used_loc: dict 
     if not url:
         return
     registry = device_registry.async_get(hass)
-    ha_dev = registry.async_get_device(identifiers={(DOMAIN, device_id)})
+    identifier = (DOMAIN, device_id)
+    if entry_id:
+        ha_dev = registry.async_get_device_by_identifier(identifier, entry_id)
+    else:
+        devices = registry.async_get_devices(identifiers={identifier})
+        ha_dev = devices[0] if devices else None
     if not ha_dev or ha_dev.configuration_url == url:
         return
     registry.async_update_device(ha_dev.id, configuration_url=url)

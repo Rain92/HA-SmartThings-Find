@@ -164,7 +164,7 @@ class SmartThingsFindCoordinator(DataUpdateCoordinator):
                 tags[dev_data['device_id']] = tag_data
                 if tag_data.get('location_found'):
                     update_device_maps_link(
-                        self.hass, dev_data['device_id'], tag_data.get('used_loc'))
+                        self.hass, dev_data['device_id'], tag_data.get('used_loc'), self.entry_id)
                 # Per-tag settings live in the SmartThings device API rather than the
                 # Find API, so they need their own call.
                 if dev_data.get('is_tracker'):
