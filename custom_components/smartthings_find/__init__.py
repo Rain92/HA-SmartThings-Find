@@ -105,7 +105,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id].update({
         "session": session,
         "coordinator": coordinator,
-        "devices": devices
+        "devices": devices,
+        "loaded_options": dict(entry.options),
     })
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -126,7 +127,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options updates."""
+    """Reload when the options changed.
+
+    This listener also fires when a refreshed token is stored in entry.data.
+    Reloading then would break the request that is still in progress.
+    """
+    data_store = hass.data[DOMAIN].get(entry.entry_id, {})
+    if data_store.get("loaded_options") == dict(entry.options):
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 
